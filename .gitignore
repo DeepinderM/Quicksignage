@@ -1,0 +1,16 @@
+# dependencies / build output
+node_modules
+.next
+out
+*.tsbuildinfo
+
+# OS
+.DS_Store
+
+# Raw source media library (~1.2GB, and contains individual files above
+# GitHub's hard 100MB per-file limit — a 374MB print PDF and a 112MB video).
+# These are the untouched originals used to generate web assets; the
+# compressed, web-ready versions the site actually serves are in public/.
+# NOTE: leading slash anchors this to the repo root so it does NOT also
+# match public/assets/, which holds the images the site serves.
+/assets/

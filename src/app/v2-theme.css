@@ -1,0 +1,43 @@
+.package-group + .package-group { margin-top:78px; }
+.package-group-heading { display:flex; gap:18px; align-items:flex-start; margin-bottom:24px; }
+.package-group-heading > span { color:var(--pink); font-family:'Space Grotesk',sans-serif; font-size:1.4rem; }
+.package-group-heading h3 { margin:0 0 6px; font-family:'Space Grotesk',sans-serif; font-size:1.55rem; }
+.package-group-heading p { margin:0; color:var(--muted); }
+.brand-link { display:inline-flex; align-items:center; gap:7px; margin-top:12px; font-size:.78rem; font-weight:700; }
+.service-area { position:relative; overflow:hidden; padding:100px 0; color:var(--white); background:url('/assets/webimages/office-building.webp') center / cover no-repeat; }
+.service-area::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(8,16,24,.55) 0%,rgba(8,16,24,.82) 100%); }
+.service-area .container { position:relative; z-index:1; }
+.service-area .eyebrow { color:#ffb36d; }
+.service-area-inner { display:grid; grid-template-columns:1fr 1fr; gap:100px; align-items:end; }
+.service-area-inner .lede { max-width:440px; margin:0; color:rgba(255,255,255,.78); }
+.brand-card h3, .process-step h3, .package-group-heading h3, .benefit, .package-process-grid h3, .package-art strong, .case-art strong, .testimonial-list blockquote { font-family:'Fraunces', serif; font-weight:600; letter-spacing:-.02em; }
+.brand-card h3 { font-size:3rem; }
+.process-step h3, .package-process-grid h3 { font-size:1.8rem; }
+.hero-wash { background:#e1e9ea; }
+.business-section, .testimonial-section, .package-includes, .package-faq, .service-details, .simple-body, .faq-body, .contact-body { background:var(--white); }
+.trust-band, .brands-section, .package-cta { background:var(--blue-dark); }
+.btn-primary { background:var(--pink); }
+.eyebrow { font-family:'DM Mono', monospace; font-size:.68rem; letter-spacing:.12em; }
+.hero-wash { background:#dcebf1 !important; }
+.business-tile { background:rgba(255,255,255,.55) !important; }
+.business-tile:hover { background:rgba(255,255,255,.75) !important; }
+.tile-blue .tile-icon { background:#e2eef3 !important; color:var(--blue-dark) !important; }
+.tile-pink .tile-icon { background:#fbe4ea !important; color:var(--pink) !important; }
+.tile-orange .tile-icon { background:#f6e6d3 !important; color:#a8631c !important; }
+.tile-blue:hover { border-color:var(--blue) !important; }
+.tile-pink:hover { border-color:var(--pink) !important; }
+.tile-orange:hover { border-color:#a8631c !important; }
+/* The hero video fills its frame with no overlay card on top of it (see
+   media.css). Both brand cards carry a real photo background (set in
+   page-home.css) with white text, so no light/dark re-theming is needed. */
+.brand-card.brand-1 .brand-link { color:#ffd27a; }
+.brand-card.brand-1 .brand-logo { box-shadow:0 1px 0 rgba(0,0,0,.06), 0 10px 24px rgba(0,0,0,.08); }
+.brands-section { background:var(--blue-dark) !important; }
+.hero-blue, .hero-pink, .hero-orange { background:var(--paper) !important; }
+/* .package-art and .case-art carry real photo backgrounds set in business.css
+   (same pattern as the homepage hero/brand cards) — do not force them to a
+   solid colour here. */
+.trust-band { background:var(--blue) !important; }
+.custom-package, .text-link { color:var(--blue-dark); }
+.eyebrow, .benefit svg, .include-list svg, .process-step span { color:var(--pink); }
+@media (max-width:560px) { .service-area-inner { grid-template-columns:1fr; gap:30px; } }
