@@ -14,3 +14,5 @@ out
 # NOTE: leading slash anchors this to the repo root so it does NOT also
 # match public/assets/, which holds the images the site serves.
 /assets/
+.vercel
+.env*

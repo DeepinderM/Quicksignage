@@ -1,0 +1,13 @@
+# Raw source media library (~1.2GB of untouched originals). Not needed to
+# build — the web-ready derivatives the site serves live in public/.
+/assets/
+
+# Local build output / deps (Vercel builds these itself)
+node_modules
+.next
+out
+*.tsbuildinfo
+.DS_Store
+
+# Local-only scratch
+.vscode
