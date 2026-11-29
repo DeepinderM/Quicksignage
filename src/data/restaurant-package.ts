@@ -20,7 +20,7 @@ export const restaurantTiers: RestaurantTier[] = [
     items: [
       { title: 'Brand-Ready Design Pass', description: 'We refine your logo, lock in your colour palette, and format every printed and signed item so your whole opening presents as one clean, consistent brand — not mismatched pieces.', image: '/assets/packages/restaurant/starter/brand-ready-design-pass.webp' },
       { title: 'Front Fascia Sign', description: 'Solid aluminium composite panels with a sun-resistant protective coat, built tough for heat and rain.' },
-      { title: 'Lightbox Face Swap', description: 'A fresh, bright front panel for your existing light box using UV inks that stay vibrant day and night.' },
+      { title: 'Lightbox Face Swap', description: 'A fresh, bright front panel for your existing light box using UV inks that stay vibrant day and night.', image: '/assets/packages/restaurant/starter/lightbox-face-swap.webp' },
       { title: 'Window Decals', description: 'Clean cut-vinyl lettering on your front glass displaying your trading name, hours, and contact info.', image: '/assets/packages/restaurant/starter/window-decals.webp' },
       { title: 'Printed Collateral Pack', description: 'Flyers, folding brochures, and wipeable counter/table displays ready for customer-facing use.', image: '/assets/packages/restaurant/starter/printed-collateral-pack.webp' },
       { title: 'Business Cards & A5 Counter Boards', description: 'Premium matte business cards alongside rigid A5 foam board stands for offers and promotions.', image: '/assets/packages/restaurant/starter/business-cards-and-a5-counter-boards.webp' },
