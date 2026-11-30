@@ -49,8 +49,8 @@ body .simple-gallery,
 body .more-work-section { padding-bottom:120px; }
 
 @media (max-width:560px) {
-  /* right inset leaves the bottom-right corner free for the chat bubble */
-  .sticky-cta { left:10px; right:78px; bottom:max(12px, env(safe-area-inset-bottom)); transform:none; justify-content:center; gap:6px; padding:7px; }
+  /* full width again: the GHL widget is embedded in-page, not floating */
+  .sticky-cta { left:12px; right:12px; bottom:max(12px, env(safe-area-inset-bottom)); transform:none; justify-content:center; gap:7px; padding:8px; }
   .sticky-cta-btn { flex:1; min-width:0; padding:0 10px; font-size:.78rem; gap:6px; }
   .sticky-cta-call { flex:none; width:42px; }
 }
@@ -59,13 +59,6 @@ body .more-work-section { padding-bottom:120px; }
   .sticky-cta-btn { transition:none; }
   .sticky-cta-btn:hover { transform:none; }
 }
-
-/* The GoHighLevel chat bubble is fixed bottom-right inside a closed-off
-   shadow DOM, and the widget exposes no positioning custom properties — so it
-   cannot be moved from here. Instead the sticky bar yields the bottom-right
-   corner to it on mobile, where the bar would otherwise run full-width and
-   sit underneath the bubble. Desktop needs nothing: the bar is centred and
-   the bubble clears it. */
 
 /* Callback request dialog, opened from the bottom bar. */
 .callback-overlay { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(8,14,20,.6); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); animation:callback-fade .2s ease; }
