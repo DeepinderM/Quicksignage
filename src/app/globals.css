@@ -49,9 +49,10 @@ body .simple-gallery,
 body .more-work-section { padding-bottom:120px; }
 
 @media (max-width:560px) {
-  .sticky-cta { left:12px; right:12px; bottom:max(12px, env(safe-area-inset-bottom)); transform:none; justify-content:center; }
-  .sticky-cta-btn { flex:1; min-width:0; padding:0 12px; font-size:.82rem; }
-  .sticky-cta-call { flex:none; width:46px; }
+  /* right inset leaves the bottom-right corner free for the chat bubble */
+  .sticky-cta { left:10px; right:78px; bottom:max(12px, env(safe-area-inset-bottom)); transform:none; justify-content:center; gap:6px; padding:7px; }
+  .sticky-cta-btn { flex:1; min-width:0; padding:0 10px; font-size:.78rem; gap:6px; }
+  .sticky-cta-call { flex:none; width:42px; }
 }
 
 @media (prefers-reduced-motion:reduce) {
@@ -59,18 +60,12 @@ body .more-work-section { padding-bottom:120px; }
   .sticky-cta-btn:hover { transform:none; }
 }
 
-/* The GoHighLevel chat bubble floats bottom-right and would otherwise sit on
-   top of the sticky bar, which goes full-width below 560px. Lift it clear.
-   GHL renders as a <chat-widget> custom element; the extra selectors cover
-   older wrapper markup. Re-check these once the widget is live. */
-chat-widget, .lc_text-widget, #lc_text-widget {
-  z-index: 70 !important;
-}
-@media (max-width:560px) {
-  chat-widget, .lc_text-widget, #lc_text-widget {
-    bottom: 84px !important;
-  }
-}
+/* The GoHighLevel chat bubble is fixed bottom-right inside a closed-off
+   shadow DOM, and the widget exposes no positioning custom properties — so it
+   cannot be moved from here. Instead the sticky bar yields the bottom-right
+   corner to it on mobile, where the bar would otherwise run full-width and
+   sit underneath the bubble. Desktop needs nothing: the bar is centred and
+   the bubble clears it. */
 
 /* Callback request dialog, opened from the bottom bar. */
 .callback-overlay { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(8,14,20,.6); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); animation:callback-fade .2s ease; }

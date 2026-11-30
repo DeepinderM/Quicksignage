@@ -9,16 +9,14 @@ import Script from 'next/script';
 // handling (AI auto-reply, live human takeover, notifications) happens in your
 // GHL Conversations inbox.
 //
-// To switch it on, set the widget ID. Get it from GHL:
-//   Sites → Chat Widget → (your widget) → Copy the data-widget-id value
+// The widget ID is not a secret — it ships in the page source of every site
+// that embeds the widget — so it lives in the repo rather than an env var.
+// That keeps local, preview and production identical with nothing to forget.
+// NEXT_PUBLIC_GHL_WIDGET_ID still overrides it if you ever need to point a
+// build at a different GHL sub-account.
 //
-// Either put it in .env.local / Vercel project env as:
-//   NEXT_PUBLIC_GHL_WIDGET_ID=xxxxxxxxxxxxxxxxxxxxxxxx
-// or just paste it into FALLBACK_WIDGET_ID below.
-//
-// NEXT_PUBLIC_* values are inlined at build time, so after changing it in
-// Vercel you need a fresh deploy for it to take effect.
-const FALLBACK_WIDGET_ID = '';
+// Source: GHL → Sites → Chat Widget → data-widget-id
+const FALLBACK_WIDGET_ID = '6b0cfd4790610acc780b3854';
 
 const WIDGET_ID = process.env.NEXT_PUBLIC_GHL_WIDGET_ID || FALLBACK_WIDGET_ID;
 
