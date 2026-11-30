@@ -26,7 +26,36 @@ export function StickyCta() {
   const close = useCallback(() => {
     setOpen(false);
     setError('');
+    // Drop a "#callback" deep link so the form can be reopened and the hash
+    // is not left behind in a shared/bookmarked URL.
+    if (window.location.hash === '#callback') {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     openerRef.current?.focus();
+  }, []);
+
+  // Lets anything outside React open the callback form — specifically the
+  // GoHighLevel chat bot, which hands off to this after hours by linking to
+  // "#callback". Also exposes window.quickSignage.openCallback() so a bot
+  // reply or any other script can trigger it directly.
+  useEffect(() => {
+    const openCallback = () => {
+      setSent(false);
+      setOpen(true);
+    };
+    const onHashChange = () => {
+      if (window.location.hash === '#callback') openCallback();
+    };
+    onHashChange();
+    window.addEventListener('hashchange', onHashChange);
+    const api = (window.quickSignage ??= {});
+    api.openCallback = openCallback;
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      if (window.quickSignage?.openCallback === openCallback) {
+        delete window.quickSignage.openCallback;
+      }
+    };
   }, []);
 
   // Escape to close, focus the first field on open, and keep the page behind

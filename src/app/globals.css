@@ -59,6 +59,19 @@ body .more-work-section { padding-bottom:120px; }
   .sticky-cta-btn:hover { transform:none; }
 }
 
+/* The GoHighLevel chat bubble floats bottom-right and would otherwise sit on
+   top of the sticky bar, which goes full-width below 560px. Lift it clear.
+   GHL renders as a <chat-widget> custom element; the extra selectors cover
+   older wrapper markup. Re-check these once the widget is live. */
+chat-widget, .lc_text-widget, #lc_text-widget {
+  z-index: 70 !important;
+}
+@media (max-width:560px) {
+  chat-widget, .lc_text-widget, #lc_text-widget {
+    bottom: 84px !important;
+  }
+}
+
 /* Callback request dialog, opened from the bottom bar. */
 .callback-overlay { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(8,14,20,.6); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); animation:callback-fade .2s ease; }
 .callback-dialog { position:relative; width:100%; max-width:440px; max-height:calc(100dvh - 40px); overflow-y:auto; padding:36px 34px 30px; border-radius:6px; background:var(--white); box-shadow:0 24px 60px rgba(0,0,0,.35); animation:callback-rise .25s var(--ease-out); }
