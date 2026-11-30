@@ -31,7 +31,10 @@ export function ChatWidget() {
       src="https://widgets.leadconnectorhq.com/loader.js"
       data-resources-url="https://widgets.leadconnectorhq.com/chat-widget/loader.js"
       data-widget-id={WIDGET_ID}
-      strategy="lazyOnload"
+      // afterInteractive, not lazyOnload: lazyOnload waits for the window
+      // "load" event, which on this image- and video-heavy page is late
+      // enough that the bubble often never appeared on a cold visit.
+      strategy="afterInteractive"
     />
   );
 }
