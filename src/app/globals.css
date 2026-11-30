@@ -29,10 +29,6 @@ button, a { -webkit-tap-highlight-color:transparent; }
    on every page.
    --------------------------------------------------------------------------- */
 .sticky-cta { position:fixed; left:50%; bottom:max(18px, env(safe-area-inset-bottom)); z-index:80; transform:translateX(-50%); display:flex; gap:8px; padding:8px; border-radius:999px; background:rgba(11,20,26,.93); box-shadow:0 12px 34px rgba(0,0,0,.3); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); transition:opacity .25s ease, visibility .25s ease; }
-/* Hidden while the embedded chat is in the band the bar occupies, so the bar
-   cannot cover the chat's input. Opacity/visibility only — the transform is
-   doing the centring and differs between desktop and mobile. */
-.sticky-cta.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
 .sticky-cta-btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:46px; padding:0 22px; border-radius:999px; color:var(--white); font-family:'Space Grotesk',sans-serif; font-size:.92rem; font-weight:700; white-space:nowrap; text-decoration:none; transition:background .3s ease, transform .3s var(--ease-out); }
 .sticky-cta-btn:hover { transform:translateY(-2px); }
 .sticky-cta-quote { background:var(--pink); }
@@ -53,8 +49,8 @@ body .simple-gallery,
 body .more-work-section { padding-bottom:120px; }
 
 @media (max-width:560px) {
-  /* full width again: the GHL widget is embedded in-page, not floating */
-  .sticky-cta { left:12px; right:12px; bottom:max(12px, env(safe-area-inset-bottom)); transform:none; justify-content:center; gap:7px; padding:8px; }
+  /* right inset leaves the bottom-right corner free for the chat launcher */
+  .sticky-cta { left:10px; right:74px; bottom:max(12px, env(safe-area-inset-bottom)); transform:none; justify-content:center; gap:6px; padding:7px; }
   .sticky-cta-btn { flex:1; min-width:0; padding:0 10px; font-size:.78rem; gap:6px; }
   .sticky-cta-call { flex:none; width:42px; }
 }
@@ -62,6 +58,31 @@ body .more-work-section { padding-bottom:120px; }
 @media (prefers-reduced-motion:reduce) {
   .sticky-cta-btn { transition:none; }
   .sticky-cta-btn:hover { transform:none; }
+}
+
+/* ---------------------------------------------------------------------------
+   Floating chat launcher + panel (components/chat-widget.tsx).
+   The GHL widget's placement is "embedded", so it has no bubble of its own —
+   we provide the launcher and panel and adopt the widget into them.
+   --------------------------------------------------------------------------- */
+.chat-launcher { position:fixed; right:18px; bottom:max(18px, env(safe-area-inset-bottom)); z-index:85; display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; padding:0; border:0; border-radius:50%; color:var(--white); background:var(--blue); box-shadow:0 10px 28px rgba(0,0,0,.3); cursor:pointer; transition:transform .25s var(--ease-out), background .25s ease; }
+.chat-launcher:hover { transform:translateY(-2px); background:var(--blue-dark); }
+.chat-launcher.is-open { background:var(--ink); }
+
+.chat-panel { position:fixed; right:18px; bottom:calc(max(18px, env(safe-area-inset-bottom)) + 68px); z-index:85; width:min(384px, calc(100vw - 36px)); height:min(580px, calc(100dvh - 140px)); overflow:hidden; border-radius:14px; background:var(--white); box-shadow:0 26px 60px rgba(0,0,0,.32); }
+.chat-panel chat-widget { display:block; width:100%; height:100%; }
+.chat-panel-loading { margin:0; padding:28px; color:var(--muted); font-size:.9rem; text-align:center; }
+
+/* The bar is centred and the launcher sits in the corner, so they only
+   collide once the bar runs full-width on small screens. */
+@media (max-width:560px) {
+  .chat-launcher { right:12px; width:50px; height:50px; }
+  .chat-panel { right:12px; left:12px; width:auto; bottom:calc(max(12px, env(safe-area-inset-bottom)) + 62px); height:min(560px, calc(100dvh - 130px)); }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .chat-launcher { transition:none; }
+  .chat-launcher:hover { transform:none; }
 }
 
 /* Callback request dialog, opened from the bottom bar. */

@@ -22,7 +22,6 @@ import { allPackages } from '@/data/businesses';
 import { brands, testimonials, siteContent } from '@/data/content';
 import { caseStudies } from '@/data/case-studies';
 import { capabilityPillars, selectedWork, showreel } from '@/data/work-gallery';
-import { ChatWidget } from '@/components/chat-widget';
 import './page-home.css';
 
 // Featured real projects for the homepage preview — a mix across signs and
@@ -141,8 +140,6 @@ export default function Home() {
         <section className="testimonial-section"><div className="container testimonial-grid"><div><p className="eyebrow">The relationship matters</p><h2 className="section-title">A better experience for the person coordinating the job.</h2></div><div className="testimonial-list">{testimonials.map((testimonial) => <figure key={testimonial.name}><blockquote>“{testimonial.quote}”</blockquote><figcaption><strong>{testimonial.name}</strong><span>{testimonial.detail}</span></figcaption></figure>)}</div></div></section>
 
         <section className="service-area"><div className="container service-area-inner"><div><p className="eyebrow">Where we work</p><h2 className="section-title">Local thinking, room to grow.</h2></div><p className="lede">Based in Geelong and working across Melbourne and beyond, we help businesses build a consistent presence wherever their customers find them.</p></div></section>
-        <section className="chat-section" id="chat"><div className="container"><div className="chat-intro"><p className="eyebrow">Talk to us now</p><h2 className="section-title">Got a question? Ask us here.</h2><p className="lede">Ask about pricing, materials or timing and our team will answer. Outside business hours, leave your details and we will get back to you.</p></div><ChatWidget /></div></section>
-
         <section className="cta-section"><div className="container cta-inner"><p className="eyebrow">Your next chapter</p><h2 className="section-title">Tell us what your business needs to look like next.</h2><Link className="btn btn-primary" href="/quote">Talk to us about a solution <ArrowRight size={16} /></Link></div></section>
       </div>
 

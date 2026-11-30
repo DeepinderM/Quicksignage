@@ -56,25 +56,6 @@
 .pillar-card strong { font-family:'Fraunces',serif; font-weight:600; font-size:1.3rem; letter-spacing:-.02em; }
 .pillar-card span { color:var(--muted); font-size:.9rem; line-height:1.55; }
 
-/* Embedded GoHighLevel chat. The widget renders inline (not as a floating
-   bubble) because its GHL placement is "embedded", so it needs a container
-   of its own rather than being left at the end of <body>. */
-.chat-section { padding:100px 0; background:var(--white); }
-.chat-section .container { display:grid; grid-template-columns:1fr 430px; gap:70px; align-items:center; }
-.chat-intro .section-title { margin:10px 0 16px; }
-.chat-intro .lede { max-width:460px; }
-.chat-embed-mount { min-height:560px; }
-/* Grid/flex tracks default to min-width:auto, so the widget's ~430px
-   min-content width was forcing the whole section wider than a phone
-   viewport and cutting off the heading. */
-.chat-section .container > * { min-width:0; }
-.chat-embed-mount chat-widget { display:block; width:100%; max-width:100%; }
-@media (max-width:900px) {
-  .chat-section .container { grid-template-columns:1fr; gap:36px; }
-  .chat-embed-mount { max-width:430px; }
-}
-@media (max-width:560px) { .chat-section { padding:70px 0; } .chat-embed-mount { min-height:620px; } }
-
 /* Video showreel — click-to-play clips (preload="none"), so nothing downloads
    until a visitor actually presses play. */
 .showreel-section { padding:110px 0; background:var(--white); }

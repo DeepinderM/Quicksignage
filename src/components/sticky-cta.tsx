@@ -19,7 +19,6 @@ export function StickyCta() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
-  const [hidden, setHidden] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLAnchorElement>(null);
@@ -33,25 +32,6 @@ export function StickyCta() {
       history.replaceState(null, '', window.location.pathname + window.location.search);
     }
     openerRef.current?.focus();
-  }, []);
-
-  // The bar is fixed to the bottom of the viewport, so it sits on top of the
-  // embedded chat whenever that section is scrolled into the lower part of the
-  // screen — covering the chat's own input. Hide the bar while that is the
-  // case. The chat section only exists on the home page; elsewhere there is
-  // nothing to observe and the bar simply stays visible.
-  useEffect(() => {
-    const chat = document.querySelector('#chat');
-    if (!chat) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setHidden(entry.isIntersecting),
-      // Shrink the root to roughly the bottom fifth of the viewport — the band
-      // the bar actually occupies — so the bar only hides once the chat
-      // genuinely reaches it, not merely when it scrolls into view.
-      { rootMargin: '-80% 0px 0px 0px', threshold: 0 },
-    );
-    observer.observe(chat);
-    return () => observer.disconnect();
   }, []);
 
   // Lets anything outside React open the callback form — specifically the
@@ -132,7 +112,7 @@ export function StickyCta() {
 
   return (
     <>
-      <div className={`sticky-cta${hidden ? ' is-hidden' : ''}`} aria-label="Contact Quick Signage" aria-hidden={hidden}>
+      <div className="sticky-cta" aria-label="Contact Quick Signage">
         <Link className="sticky-cta-btn sticky-cta-quote" href="/quote">
           Get a quotation
           <ArrowRight size={16} aria-hidden="true" />
