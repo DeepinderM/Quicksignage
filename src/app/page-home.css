@@ -64,7 +64,11 @@
 .chat-intro .section-title { margin:10px 0 16px; }
 .chat-intro .lede { max-width:460px; }
 .chat-embed-mount { min-height:560px; }
-.chat-embed-mount chat-widget { display:block; width:100%; }
+/* Grid/flex tracks default to min-width:auto, so the widget's ~430px
+   min-content width was forcing the whole section wider than a phone
+   viewport and cutting off the heading. */
+.chat-section .container > * { min-width:0; }
+.chat-embed-mount chat-widget { display:block; width:100%; max-width:100%; }
 @media (max-width:900px) {
   .chat-section .container { grid-template-columns:1fr; gap:36px; }
   .chat-embed-mount { max-width:430px; }

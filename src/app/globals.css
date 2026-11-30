@@ -28,7 +28,11 @@ button, a { -webkit-tap-highlight-color:transparent; }
    Persistent quote + call bar (components/sticky-cta.tsx), pinned bottom-centre
    on every page.
    --------------------------------------------------------------------------- */
-.sticky-cta { position:fixed; left:50%; bottom:max(18px, env(safe-area-inset-bottom)); z-index:80; transform:translateX(-50%); display:flex; gap:8px; padding:8px; border-radius:999px; background:rgba(11,20,26,.93); box-shadow:0 12px 34px rgba(0,0,0,.3); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+.sticky-cta { position:fixed; left:50%; bottom:max(18px, env(safe-area-inset-bottom)); z-index:80; transform:translateX(-50%); display:flex; gap:8px; padding:8px; border-radius:999px; background:rgba(11,20,26,.93); box-shadow:0 12px 34px rgba(0,0,0,.3); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); transition:opacity .25s ease, visibility .25s ease; }
+/* Hidden while the embedded chat is in the band the bar occupies, so the bar
+   cannot cover the chat's input. Opacity/visibility only — the transform is
+   doing the centring and differs between desktop and mobile. */
+.sticky-cta.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
 .sticky-cta-btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:46px; padding:0 22px; border-radius:999px; color:var(--white); font-family:'Space Grotesk',sans-serif; font-size:.92rem; font-weight:700; white-space:nowrap; text-decoration:none; transition:background .3s ease, transform .3s var(--ease-out); }
 .sticky-cta-btn:hover { transform:translateY(-2px); }
 .sticky-cta-quote { background:var(--pink); }
