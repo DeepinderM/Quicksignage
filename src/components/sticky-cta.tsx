@@ -5,6 +5,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Phone, X } from 'lucide-react';
 import { siteContent } from '@/data/content';
 import { SITE_TITLE, callbackTimes, sendLead } from '@/lib/leads';
+import { trackLeadConversion } from '@/lib/tracking';
 
 // Persistent quote / callback / call bar pinned to the bottom centre of every
 // page. Rendered once from the root layout; pages reserve space for it via the
@@ -102,6 +103,7 @@ export function StickyCta() {
         'Best Time To Call': bestTime,
         Details: `Callback requested from the site-wide callback button. Preferred time: ${bestTime}.`,
       });
+      trackLeadConversion('callback-bar');
       setSent(true);
     } catch {
       setError(`Something went wrong sending your request. Please try again, or call us on ${siteContent.contact.phone}.`);

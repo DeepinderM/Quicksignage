@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, Phone } from 'lucide-react';
 import { allPackages } from '@/data/businesses';
 import { siteContent } from '@/data/content';
 import { FORMSUBMIT_ENDPOINT, SITE_TITLE, sendLead } from '@/lib/leads';
+import { trackLeadConversion } from '@/lib/tracking';
 import './quote.css';
 
 const solutionScopes = ['Launching a new business', 'Refreshing an existing business', 'Rebranding a shopfront or workplace', 'Rolling out a fleet or multiple locations', 'Planning a campaign or opening'];
@@ -79,6 +80,8 @@ function SolutionForm() {
     setSending(true);
     try {
       await sendLead(payload);
+      // Only after the lead is accepted — never on page load.
+      trackLeadConversion(wantsCallback ? 'quote-form-callback' : 'quote-form');
       setSent(true);
     } catch {
       setError('Something went wrong sending your details. Please try again, or contact us directly.');

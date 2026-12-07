@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/contact-us", "destination": "/contact", "permanent": true },
+    { "source": "/our-gallery", "destination": "/gallery", "permanent": true },
+    { "source": "/frequently-asked-questions", "destination": "/faq", "permanent": true },
+    { "source": "/shop-signage-services", "destination": "/business/retail-shops", "permanent": true },
+    { "source": "/signage-services-melbourne", "destination": "/", "permanent": true },
+
+    { "source": "/van-signage", "destination": "/car-signage", "permanent": true },
+    { "source": "/truck-signage", "destination": "/car-signage", "permanent": true },
+    { "source": "/fleet-signage", "destination": "/car-signage", "permanent": true },
+    { "source": "/ute-signage", "destination": "/car-signage", "permanent": true },
+    { "source": "/vehicle-signage", "destination": "/car-signage", "permanent": true },
+
+    { "source": "/thank-you", "destination": "/contact", "permanent": true }
+  ]
+}
