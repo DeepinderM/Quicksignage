@@ -41,3 +41,16 @@ export const callbackTimes = [
   'Early afternoon (12:00pm - 2:30pm)',
   'Late afternoon (2:30pm - 5:00pm)',
 ] as const;
+
+// Fallback when delivery fails (FormSubmit outage, blocked request, offline).
+// Builds a mailto: with the lead already filled in, so a visitor can still get
+// their enquiry to us in one click instead of the lead being lost.
+export function buildLeadMailto(payload: Record<string, string>): string {
+  const skip = new Set(['_subject', '_replyto', '_captcha', '_template']);
+  const body = Object.entries(payload)
+    .filter(([key, value]) => !skip.has(key) && value)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join('\n');
+  const subject = payload._subject || `Enquiry — ${SITE_TITLE}`;
+  return `mailto:${LEADS_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Phone, X } from 'lucide-react';
 import { siteContent } from '@/data/content';
-import { SITE_TITLE, callbackTimes, sendLead } from '@/lib/leads';
+import { SITE_TITLE, buildLeadMailto, callbackTimes, sendLead } from '@/lib/leads';
 import { trackLeadConversion } from '@/lib/tracking';
 
 // Persistent quote / callback / call bar pinned to the bottom centre of every
@@ -20,6 +20,7 @@ export function StickyCta() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [fallbackHref, setFallbackHref] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLAnchorElement>(null);
@@ -86,11 +87,8 @@ export function StickyCta() {
     const phone = String(data.get('phone') || '');
     const bestTime = String(data.get('best_time') || callbackTimes[0]);
 
-    setSending(true);
-    try {
-      // Same inbox and same capitalised field names as the full quote form, so
-      // the Odoo lead parser reads both the same way.
-      await sendLead({
+    // Declared outside the try so the catch can offer it as a mailto fallback.
+    const payload = {
         _subject: `Callback request — ${name || 'No name given'} — ${SITE_TITLE}`,
         _replyto: email,
         _captcha: 'false',
@@ -101,12 +99,20 @@ export function StickyCta() {
         Email: email,
         Phone: phone,
         'Best Time To Call': bestTime,
-        Details: `Callback requested from the site-wide callback button. Preferred time: ${bestTime}.`,
-      });
+      Details: `Callback requested from the site-wide callback button. Preferred time: ${bestTime}.`,
+    };
+
+    setSending(true);
+    try {
+      // Same inbox and same capitalised field names as the full quote form, so
+      // the Odoo lead parser reads both the same way.
+      await sendLead(payload);
       trackLeadConversion('callback-bar');
       setSent(true);
     } catch {
-      setError(`Something went wrong sending your request. Please try again, or call us on ${siteContent.contact.phone}.`);
+      // Delivery failed — keep the lead recoverable rather than losing it.
+      setFallbackHref(buildLeadMailto(payload));
+      setError(`We could not send that automatically. Please email it to us instead, or call ${siteContent.contact.phone}.`);
     } finally {
       setSending(false);
     }
@@ -201,7 +207,17 @@ export function StickyCta() {
                   </select>
                 </label>
 
-                {error && <p className="callback-error">{error}</p>}
+                {error && (
+                  <p className="callback-error">
+                    {error}
+                    {fallbackHref && (
+                      <>
+                        {' '}
+                        <a href={fallbackHref}>Email my details</a>
+                      </>
+                    )}
+                  </p>
+                )}
 
                 <button className="btn btn-primary" type="submit" disabled={sending}>
                   {sending ? 'Sending…' : <>Request my callback <ArrowRight size={16} /></>}
