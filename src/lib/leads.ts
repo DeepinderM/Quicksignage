@@ -29,20 +29,63 @@ export const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${LEADS_EMAIL}`;
 // connection and then never responded, so an untimed fetch hung forever.
 const SEND_TIMEOUT_MS = 12000;
 
-export async function sendLead(payload: Record<string, string>): Promise<void> {
+// ---------------------------------------------------------------------------
+// PRIMARY DELIVERY: GoHighLevel inbound webhook.
+//
+// Paste the webhook URL below (or set NEXT_PUBLIC_GHL_WEBHOOK_URL) and leads
+// post straight into the GHL workflow — the same CRM the site chat feeds —
+// instead of depending on FormSubmit, whose free service was fully down on
+// 7-8 Dec 2026 and whose AJAX API was still dead on the 9th.
+//
+// To get it:  GHL -> Automation -> Workflows -> Create Workflow
+//             -> Add New Trigger -> "Inbound Webhook" -> copy the URL.
+// It looks like:
+//   https://services.leadconnectorhq.com/hooks/Udy7ARsRVnfeTOX58Hqj/webhook-trigger/<id>
+//
+// The URL is write-only and safe to ship in client code — it accepts posts and
+// returns nothing about the account, which is why this works on a static
+// export with no API route and no secret.
+const GHL_WEBHOOK_URL = process.env.NEXT_PUBLIC_GHL_WEBHOOK_URL || '';
+
+async function postJson(url: string, payload: Record<string, string>, accept?: string): Promise<void> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
   try {
-    const response = await fetch(FORMSUBMIT_ENDPOINT, {
+    const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(accept ? { Accept: accept } : {}) },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error(`FormSubmit request failed (${response.status})`);
+    if (!response.ok) throw new Error(`Lead delivery failed (${response.status})`);
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * Delivers a lead, trying GHL first and falling back to FormSubmit. Throws only
+ * if every route fails — the forms then offer buildLeadMailto() so the visitor
+ * can still send it themselves.
+ */
+export async function sendLead(payload: Record<string, string>): Promise<void> {
+  const routes: { name: string; send: () => Promise<void> }[] = [];
+  if (GHL_WEBHOOK_URL) {
+    routes.push({ name: 'ghl', send: () => postJson(GHL_WEBHOOK_URL, payload) });
+  }
+  routes.push({ name: 'formsubmit', send: () => postJson(FORMSUBMIT_ENDPOINT, payload, 'application/json') });
+
+  let lastError: unknown;
+  for (const route of routes) {
+    try {
+      await route.send();
+      return;
+    } catch (error) {
+      lastError = error;
+      // Try the next route rather than losing the lead.
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Lead delivery failed');
 }
 
 // Windows offered by the callback form, kept inside the published opening hours
