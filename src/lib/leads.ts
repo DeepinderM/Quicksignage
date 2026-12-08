@@ -24,13 +24,25 @@ export const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${LEADS_EMAIL}`;
 // leads@quicksignage.com.au is a shared inbox across multiple sites — it's how
 // Odoo (and anyone reading the raw email) can tell this one came from the
 // Quick Signage site specifically.
+// Fail fast rather than leaving the visitor on "Sending…" indefinitely.
+// During the December 2026 FormSubmit outage the AJAX endpoint accepted the
+// connection and then never responded, so an untimed fetch hung forever.
+const SEND_TIMEOUT_MS = 12000;
+
 export async function sendLead(payload: Record<string, string>): Promise<void> {
-  const response = await fetch(FORMSUBMIT_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) throw new Error('FormSubmit request failed');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
+  try {
+    const response = await fetch(FORMSUBMIT_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`FormSubmit request failed (${response.status})`);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 // Windows offered by the callback form, kept inside the published opening hours
