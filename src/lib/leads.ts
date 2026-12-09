@@ -45,7 +45,9 @@ const SEND_TIMEOUT_MS = 12000;
 // The URL is write-only and safe to ship in client code — it accepts posts and
 // returns nothing about the account, which is why this works on a static
 // export with no API route and no secret.
-const GHL_WEBHOOK_URL = process.env.NEXT_PUBLIC_GHL_WEBHOOK_URL || '';
+const GHL_WEBHOOK_URL =
+  process.env.NEXT_PUBLIC_GHL_WEBHOOK_URL ||
+  'https://services.leadconnectorhq.com/hooks/Udy7ARsRVnfeTOX58Hqj/webhook-trigger/dTn2vGWJW3lABDXYeixH';
 
 async function postJson(url: string, payload: Record<string, string>, accept?: string): Promise<void> {
   const controller = new AbortController();
