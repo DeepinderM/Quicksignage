@@ -66,28 +66,30 @@ async function postJson(url: string, payload: Record<string, string>, accept?: s
 }
 
 /**
- * Delivers a lead, trying GHL first and falling back to FormSubmit. Throws only
- * if every route fails — the forms then offer buildLeadMailto() so the visitor
- * can still send it themselves.
+ * Delivers a lead to EVERY configured route, not just the first that works.
+ *
+ * Both destinations matter and they are not interchangeable:
+ *   - GHL webhook  -> the CRM, where the team works leads day to day.
+ *   - FormSubmit   -> emails leads@quicksignage.com.au, which is what the
+ *                     Odoo "Parse Website Lead Fields" automation reads.
+ *
+ * An earlier version returned after the first success, so once GHL started
+ * answering, the email stopped being sent and Odoo silently received nothing.
+ * Fan out instead, and only throw if every route fails — at which point the
+ * forms offer buildLeadMailto() so the visitor can still send it themselves.
  */
 export async function sendLead(payload: Record<string, string>): Promise<void> {
-  const routes: { name: string; send: () => Promise<void> }[] = [];
-  if (GHL_WEBHOOK_URL) {
-    routes.push({ name: 'ghl', send: () => postJson(GHL_WEBHOOK_URL, payload) });
-  }
-  routes.push({ name: 'formsubmit', send: () => postJson(FORMSUBMIT_ENDPOINT, payload, 'application/json') });
+  const routes: Promise<void>[] = [];
+  if (GHL_WEBHOOK_URL) routes.push(postJson(GHL_WEBHOOK_URL, payload));
+  routes.push(postJson(FORMSUBMIT_ENDPOINT, payload, 'application/json'));
 
-  let lastError: unknown;
-  for (const route of routes) {
-    try {
-      await route.send();
-      return;
-    } catch (error) {
-      lastError = error;
-      // Try the next route rather than losing the lead.
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error('Lead delivery failed');
+  const results = await Promise.allSettled(routes);
+  if (results.some((result) => result.status === 'fulfilled')) return;
+
+  const firstRejection = results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
+  throw firstRejection?.reason instanceof Error
+    ? firstRejection.reason
+    : new Error('Lead delivery failed on every route');
 }
 
 // Windows offered by the callback form, kept inside the published opening hours
