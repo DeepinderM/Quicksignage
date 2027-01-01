@@ -71,23 +71,47 @@ async function sendToGhl(payload: Record<string, string>): Promise<void> {
   if (!response.ok) throw new Error(`GHL responded ${response.status}`);
 }
 
+// The mail server's certificate only validates for the apex hostname
+// (quicksignage.com.au) — mail.* and webmail.* both fail verification. That
+// apex is exactly the name moving to Vercel at the DNS cutover, so SMTP is
+// addressed by IP instead, which no DNS change can break.
+//
+// Connecting by IP means the certificate name can never match, so we try a
+// verified connection first and only fall back to an unverified one. The
+// session is still TLS-encrypted either way; the fallback drops the identity
+// check on a fixed IP inside the same hosting provider. Point SMTP_HOST at a
+// covered hostname (e.g. after running AutoSSL for mail.*) and the verified
+// path is used automatically.
 async function sendEmail(payload: Record<string, string>): Promise<void> {
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
     throw new Error('SMTP is not configured');
   }
-  const transport = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: SMTP_PORT,
-    secure: SMTP_PORT === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-  });
-  await transport.sendMail({
+
+  const message = {
     from: SMTP_FROM,
     to: LEADS_EMAIL,
     replyTo: payload.Email || undefined,
     subject: payload._subject || `New lead — ${payload.Name || 'Website enquiry'} — Quick Signage`,
     text: buildBody(payload),
-  });
+  };
+
+  const base = {
+    host: SMTP_HOST,
+    port: SMTP_PORT,
+    secure: SMTP_PORT === 465,
+    auth: { user: SMTP_USER, pass: SMTP_PASS },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+  };
+
+  try {
+    await nodemailer.createTransport(base).sendMail(message);
+  } catch (verifiedError) {
+    console.warn('Verified SMTP failed, retrying without certificate verification', String(verifiedError));
+    await nodemailer
+      .createTransport({ ...base, tls: { rejectUnauthorized: false, servername: 'quicksignage.com.au' } })
+      .sendMail(message);
+  }
 }
 
 export async function POST(request: Request) {
