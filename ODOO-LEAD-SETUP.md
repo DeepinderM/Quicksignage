@@ -1,156 +1,139 @@
 # Connecting website enquiries to Odoo leads
 
-This documents how form submissions on this site (and any other site using the
-same pattern) turn into leads in Odoo — no custom backend, no paid email
-service, no API keys stored in the website's code.
+How form submissions on this site turn into CRM leads in Odoo.
+
+> **Changed 1 Jan 2027.** This previously ran through FormSubmit
+> (formsubmit.co). That domain is now suspended by its registrar
+> (`Domain Status: clientHold`) and returns NXDOMAIN from every resolver, so
+> nothing sent to it was ever delivered. Leads were reaching GoHighLevel but
+> silently never reaching Odoo. FormSubmit has been removed from the code.
 
 ## The pipeline
 
 ```
-[Website form] --fetch() POST--> [FormSubmit] --email--> [A real mailbox] --> [Odoo Incoming Mail Server] --> [CRM Lead]
+[Website form] --fetch() POST--> [GoHighLevel inbound webhook]
+                                          |
+                    +---------------------+---------------------+
+                    |                                           |
+            [CRM contact in GHL]                   [Send Email action]
+                                                               |
+                                                  [leads@quicksignage.com.au]
+                                                               |
+                                              [Odoo Incoming Mail Server (IMAP)]
+                                                               |
+                                                        [CRM Lead]
 ```
 
-Three independent pieces:
+The key fact: **Odoo polls the `leads@quicksignage.com.au` mailbox over IMAP.**
+Anything that emails that address becomes a lead. The sender does not matter —
+which is why GHL sending the mail works exactly as FormSubmit used to.
 
-1. **The website** builds a JSON payload and POSTs it to FormSubmit.
-2. **FormSubmit** (formsubmit.co) is a free relay with no signup and no API
-   key — it just emails whatever fields you send it to a target address.
-3. **Odoo** polls that mailbox (IMAP) and turns each incoming email into a
-   CRM lead.
-
-This site is a static export (`output: 'export'` in `next.config.ts`) — there
-is no server at request time, so the form can't send SMTP directly or call a
-server-side API route. FormSubmit is what makes "send a real email" possible
-from a pure static site without exposing any real mailbox credentials in the
-browser bundle.
+This site is a static export (`output: 'export'`), so there is no server at
+request time: the browser cannot send SMTP or hold mailbox credentials. The
+webhook URL is safe in client code because it is write-only.
 
 ## 1. The website side (already built)
 
-In [`src/app/quote/page.tsx`](src/app/quote/page.tsx), the quote form's
-`submit` handler POSTs JSON to:
+`src/lib/leads.ts` POSTs JSON to the GHL inbound webhook. Both forms use it:
 
-```
-https://formsubmit.co/ajax/leads@quicksignage.com.au
-```
+- the full quote form — `src/app/quote/page.tsx`
+- the callback form in the bottom bar — `src/components/sticky-cta.tsx`
 
-Key fields in the payload:
+If delivery fails, the forms offer a `mailto:` with the whole lead pre-filled
+(`buildLeadMailto`) so the enquiry is recoverable rather than lost.
 
-| Field | Purpose |
-|---|---|
-| `_subject` | Email subject line |
-| `_replyto` | Set to the enquirer's own email, so replying from the inbox goes to them, not back through FormSubmit |
-| `_captcha: 'false'` | Required for the request to succeed without a CAPTCHA step |
-| `_template: 'table'` | Renders the fields as a clean HTML table instead of a plain list |
-| `Source` | Which site the lead came from (`'Quick Signage'` here) — see [Sharing one inbox across sites](#sharing-one-inbox-across-multiple-sites) |
-| `Name`, `Company`, `Email`, `Phone`, `Business Type`, `Package`, `Selected Items`, `Working Towards`, `Details`, `Package Summary` | The actual lead data |
+### Field labels are capitalised on purpose
 
-The non-`_`-prefixed field **labels are capitalized on purpose** — this is
-what lets an Odoo-side automation pattern-match them out of the email body
-(see [step 3](#3-odoo-side-setup)).
+The Odoo scheduled action **"Parse Website Lead Fields"** (Cron ID 66) pattern
+-matches these labels out of the email body to populate real CRM fields
+instead of leaving one blob of text. Keep them exactly as-is:
 
-## 2. The mailbox
+`Source` · `Request Type` · `Name` · `Company` · `Email` · `Phone` ·
+`Business Type` · `Package` · `Selected Items` · `Working Towards` ·
+`Best Time To Call` · `Details` · `Package Summary`
 
-A real inbox: `leads@quicksignage.com.au`, hosted wherever this domain's
-email lives. It needs nothing special — FormSubmit just needs it to exist and
-accept mail. Odoo needs IMAP (or POP) login credentials for it.
+`Source` exists because `leads@quicksignage.com.au` is shared with other sites
+(AusPPF), so leads stay distinguishable in one inbox.
 
-### One-time activation
+## 2. GoHighLevel setup
 
-The **first-ever** email FormSubmit tries to deliver to a brand-new address
-isn't the real lead — it's a confirmation email with a one-time activation
-link. Someone with access to that inbox has to click it once. After that,
-every subsequent submission delivers automatically, forever, for free.
+Location: `Udy7ARsRVnfeTOX58Hqj` (same sub-account as the site chat).
 
-To trigger it: submit the live form once with test values, then check
-`leads@quicksignage.com.au` for FormSubmit's confirmation email and click the
-link inside it.
+**Automation → Workflows →** the workflow holding the Inbound Webhook trigger.
 
-## 3. Odoo-side setup
+1. **Trigger: Inbound Webhook.** Its URL is in `src/lib/leads.ts`. Note GHL
+   bills this as a *premium* trigger, per execution.
+2. **Action: Create/Update Contact** — maps the lead into the CRM.
+3. **Action: Send Email** — this is what feeds Odoo:
 
-In Odoo: **Settings → Technical → Email → Incoming Mail Servers → New**
+   | Field | Value |
+   |---|---|
+   | To | `leads@quicksignage.com.au` |
+   | Subject | `New lead — {{inboundWebhookRequest.Name}} — Quick Signage` |
+
+   Body, keeping the labels above, one per line:
+
+   ```
+   Source: {{inboundWebhookRequest.Source}}
+   Request Type: {{inboundWebhookRequest.Request Type}}
+   Name: {{inboundWebhookRequest.Name}}
+   Company: {{inboundWebhookRequest.Company}}
+   Email: {{inboundWebhookRequest.Email}}
+   Phone: {{inboundWebhookRequest.Phone}}
+   Business Type: {{inboundWebhookRequest.Business Type}}
+   Package: {{inboundWebhookRequest.Package}}
+   Best Time To Call: {{inboundWebhookRequest.Best Time To Call}}
+   Details: {{inboundWebhookRequest.Details}}
+   ```
+
+4. **Publish.** A draft workflow accepts the POST and returns 200 but does
+   nothing — the webhook replies `"Success: test request received"` while in
+   draft, which is the tell.
+
+### Chat conversations are leads too
+
+The site chat (`src/components/chat-widget.tsx`) feeds the same GHL
+sub-account but does **not** pass through this workflow, so chat enquiries do
+not reach Odoo. If they should, add a second workflow triggered on
+*Customer Replied* / *Contact Created* with the same Send Email action.
+
+## 3. Odoo setup (unchanged)
+
+**Settings → Technical → Email → Incoming Mail Servers**
 
 | Field | Value |
 |---|---|
-| Server type | IMAP (preferred) or POP — whatever the mailbox host supports |
-| Server name / port | Your mail host's IMAP server and port |
-| Username / Password | The real login for `leads@quicksignage.com.au` |
-| Actions to perform on incoming mail | Create a new record — point this at `crm.lead` so every email becomes a lead, **or** set the target Sales Team's Email Alias to this mailbox's local-part under CRM → Configuration → Sales Teams |
+| Server type | IMAP |
+| Server / port | the mail host for `quicksignage.com.au` |
+| Username / password | the real login for `leads@quicksignage.com.au` |
+| Action on incoming mail | Create a new record against `crm.lead` |
 
-Test the connection, then click **Fetch Now** once to confirm it actually
-pulls mail through before relying on the scheduled polling interval.
+Use **Fetch Now** to confirm it pulls mail rather than waiting on the poll.
 
-### Parsing structured fields out of the email
+> **During the DNS cutover:** the MX for this domain resolves through the apex
+> A record, so repointing the website at Vercel breaks mail — and therefore
+> breaks Odoo lead ingestion — unless MX/SPF are made explicit first. See the
+> migration notes.
 
-A scheduled action — **"Parse Website Lead Fields"** (Cron ID 66 in this
-Odoo instance) — reads the incoming email body and extracts `Name`,
-`Company`, `Phone`, `Business Type`, `Package`, and `Details` into the lead's
-real CRM fields instead of leaving everything as one blob of email text. This
-is exactly why the website's field labels are capitalized to match.
+## Testing end to end
 
-If you add a new site/form with different field names, either:
-- match this same label set where the data maps naturally, or
-- extend the cron (or add a second one) with its own field mapping.
+1. Submit the live form with an obvious test name.
+2. Confirm a contact appears in GHL.
+3. Confirm an email lands in `leads@quicksignage.com.au`.
+4. Confirm a lead appears in Odoo with the fields parsed, not one text blob.
 
-## Sharing one inbox across multiple sites
-
-`leads@quicksignage.com.au` is shared across more than one site (currently
-also used by the AusPPF project). Every payload includes a `Source` field
-(e.g. `'Quick Signage'`, or `'AusPPF website: contact form'`) specifically so
-leads from different sites stay distinguishable once they're sitting in the
-same inbox / same Odoo pipeline.
-
-**Only one site needs to trigger FormSubmit's activation step** — activation
-is per *recipient address*, not per *sending site*. Once
-`leads@quicksignage.com.au` is activated, any other site that starts POSTing
-to the same `https://formsubmit.co/ajax/leads@quicksignage.com.au` endpoint
-works immediately with no further confirmation.
-
-### Adding another site to this same pipeline
-
-**Static/code site (no server at request time, like this one):**
-
-```js
-const payload = {
-  _subject: 'New lead — [Site Name]',
-  _replyto: customerEmail,
-  _captcha: 'false',
-  _template: 'table',
-  Source: '[Site Name]',
-  Name: name,
-  Company: company,
-  Email: customerEmail,
-  Phone: phone,
-  // ...whatever fields make sense for that site
-};
-
-await fetch('https://formsubmit.co/ajax/leads@quicksignage.com.au', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-  body: JSON.stringify(payload),
-});
-```
-
-**Site with a real server** (Node/Next.js API route, PHP, etc.): it can POST
-to the same FormSubmit URL from server-side code, or send real SMTP directly
-if preferred — either way, send the final email body with capitalized labels
-if you want the parsing cron to pick it up. This is the approach used by the
-AusPPF project's `src/app/api/contact/route.ts`.
-
-**WordPress site:** most contact-form plugins (Contact Form 7, WPForms,
-Elementor Forms) can just be pointed at `leads@quicksignage.com.au` directly
-in their own settings — no code required, since WordPress already sends real
-email via its own mail setup.
+Failing at step 2 means the workflow is not published; at step 3, the Send
+Email action; at step 4, cron 66's field mapping.
 
 ## Known limitations
 
-- **From address**: FormSubmit isn't authenticated as `info@quicksignage.com.au`
-  — the delivered email's technical From address is FormSubmit's own sending
-  domain, not that real mailbox. `_replyto` is set to the customer's email so
-  replying still goes to the right place; this only affects what shows as the
-  raw sender header, not whether the lead gets through.
-- **No dashboard**: FormSubmit has no submission history UI — the website's
-  own success/error UI and the resulting email are the only record on the
-  website side. (Odoo's CRM is the actual system of record once mail lands.)
-- **Free tier**: FormSubmit is free with no published monthly cap (unlike
-  EmailJS, which was evaluated first and rejected for its 200/month free
-  limit — see git history / prior conversation for that comparison).
+- **Single path.** GHL is now the only delivery route. If it is down, the
+  forms fall back to the pre-filled `mailto:` and nothing reaches Odoo
+  automatically.
+- **Premium trigger cost.** Each lead consumes a GHL workflow execution, and
+  the webhook URL is public in client code, so spam POSTs also cost
+  executions. A honeypot field on the forms would reduce that.
+- **Other sites.** Per the previous version of this doc, the AusPPF project
+  posted to the same FormSubmit endpoint from a server-side API route. That
+  endpoint is dead, so its leads are very likely failing silently too — worth
+  checking separately.
