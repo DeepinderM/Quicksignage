@@ -7,15 +7,12 @@
 export const SITE_TITLE = 'Quick Signage';
 export const LEADS_EMAIL = 'leads@quicksignage.com.au';
 
-// FormSubmit (formsubmit.co) forwards this straight to LEADS_EMAIL — free, unlimited,
-// no signup, no keys to manage (unlike EmailJS's 200/month free cap). Trade-off: since
-// it isn't authenticated as info@quicksignage.com.au, the delivered mail's technical
-// From address is FormSubmit's own sending domain rather than that mailbox; the
-// customer's own email is set as Reply-To so replying still goes to the right place.
-// The FIRST submission ever sent to LEADS_EMAIL requires someone with access to that
-// inbox to click a one-time confirmation link FormSubmit emails there — after that,
-// submissions deliver automatically with no further action.
-export const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${LEADS_EMAIL}`;
+// NOTE: leads used to be emailed via FormSubmit (formsubmit.co). That domain
+// was suspended by its registrar (clientHold) and now returns NXDOMAIN from
+// every resolver, so the route was removed on 1 Jan 2027 — it can only fail.
+// The email that feeds Odoo's "Parse Website Lead Fields" automation is now
+// sent by the GoHighLevel workflow instead (Send Email action -> LEADS_EMAIL),
+// which keeps the CRM and Odoo fed from a single reliable delivery.
 
 // Field labels in the payload match what the Odoo "Parse Website Lead Fields"
 // automation looks for (Name, Company, Phone, Business Type, Package, Details)
@@ -66,30 +63,16 @@ async function postJson(url: string, payload: Record<string, string>, accept?: s
 }
 
 /**
- * Delivers a lead to EVERY configured route, not just the first that works.
+ * Delivers a lead to the GoHighLevel inbound webhook, which both stores it in
+ * the CRM and (via the workflow's Send Email action) emails
+ * leads@quicksignage.com.au so Odoo's lead parser picks it up.
  *
- * Both destinations matter and they are not interchangeable:
- *   - GHL webhook  -> the CRM, where the team works leads day to day.
- *   - FormSubmit   -> emails leads@quicksignage.com.au, which is what the
- *                     Odoo "Parse Website Lead Fields" automation reads.
- *
- * An earlier version returned after the first success, so once GHL started
- * answering, the email stopped being sent and Odoo silently received nothing.
- * Fan out instead, and only throw if every route fails — at which point the
- * forms offer buildLeadMailto() so the visitor can still send it themselves.
+ * Throws if delivery fails, at which point the forms offer buildLeadMailto()
+ * so the visitor can still send it themselves rather than the lead being lost.
  */
 export async function sendLead(payload: Record<string, string>): Promise<void> {
-  const routes: Promise<void>[] = [];
-  if (GHL_WEBHOOK_URL) routes.push(postJson(GHL_WEBHOOK_URL, payload));
-  routes.push(postJson(FORMSUBMIT_ENDPOINT, payload, 'application/json'));
-
-  const results = await Promise.allSettled(routes);
-  if (results.some((result) => result.status === 'fulfilled')) return;
-
-  const firstRejection = results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
-  throw firstRejection?.reason instanceof Error
-    ? firstRejection.reason
-    : new Error('Lead delivery failed on every route');
+  if (!GHL_WEBHOOK_URL) throw new Error('No lead delivery route configured');
+  await postJson(GHL_WEBHOOK_URL, payload);
 }
 
 // Windows offered by the callback form, kept inside the published opening hours
