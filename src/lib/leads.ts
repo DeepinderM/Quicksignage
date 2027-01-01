@@ -26,33 +26,26 @@ export const LEADS_EMAIL = 'leads@quicksignage.com.au';
 // connection and then never responded, so an untimed fetch hung forever.
 const SEND_TIMEOUT_MS = 12000;
 
-// ---------------------------------------------------------------------------
-// PRIMARY DELIVERY: GoHighLevel inbound webhook.
-//
-// Paste the webhook URL below (or set NEXT_PUBLIC_GHL_WEBHOOK_URL) and leads
-// post straight into the GHL workflow — the same CRM the site chat feeds —
-// instead of depending on FormSubmit, whose free service was fully down on
-// 7-8 Dec 2026 and whose AJAX API was still dead on the 9th.
-//
-// To get it:  GHL -> Automation -> Workflows -> Create Workflow
-//             -> Add New Trigger -> "Inbound Webhook" -> copy the URL.
-// It looks like:
-//   https://services.leadconnectorhq.com/hooks/Udy7ARsRVnfeTOX58Hqj/webhook-trigger/<id>
-//
-// The URL is write-only and safe to ship in client code — it accepts posts and
-// returns nothing about the account, which is why this works on a static
-// export with no API route and no secret.
-const GHL_WEBHOOK_URL =
-  process.env.NEXT_PUBLIC_GHL_WEBHOOK_URL ||
-  'https://services.leadconnectorhq.com/hooks/Udy7ARsRVnfeTOX58Hqj/webhook-trigger/dTn2vGWJW3lABDXYeixH';
+// Lead delivery goes through our own /api/lead route (see
+// src/app/api/lead/route.ts). The GHL webhook URL and the mailbox
+// credentials live server-side there, so nothing sensitive or
+// spam-targetable ships in the browser bundle.
 
-async function postJson(url: string, payload: Record<string, string>, accept?: string): Promise<void> {
+/**
+ * Delivers a lead via our own /api/lead route, which emails
+ * leads@quicksignage.com.au (the mailbox Odoo polls) and posts to the GHL
+ * webhook. Credentials stay server-side.
+ *
+ * Throws if the server could not deliver by any route, at which point the
+ * forms offer buildLeadMailto() so the visitor can still send it themselves.
+ */
+export async function sendLead(payload: Record<string, string>): Promise<void> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
   try {
-    const response = await fetch(url, {
+    const response = await fetch('/api/lead', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(accept ? { Accept: accept } : {}) },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
@@ -60,19 +53,6 @@ async function postJson(url: string, payload: Record<string, string>, accept?: s
   } finally {
     clearTimeout(timeout);
   }
-}
-
-/**
- * Delivers a lead to the GoHighLevel inbound webhook, which both stores it in
- * the CRM and (via the workflow's Send Email action) emails
- * leads@quicksignage.com.au so Odoo's lead parser picks it up.
- *
- * Throws if delivery fails, at which point the forms offer buildLeadMailto()
- * so the visitor can still send it themselves rather than the lead being lost.
- */
-export async function sendLead(payload: Record<string, string>): Promise<void> {
-  if (!GHL_WEBHOOK_URL) throw new Error('No lead delivery route configured');
-  await postJson(GHL_WEBHOOK_URL, payload);
 }
 
 // Windows offered by the callback form, kept inside the published opening hours
